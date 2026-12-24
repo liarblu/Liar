@@ -1,0 +1,22 @@
+name: Build IPA
+on: [push, workflow_dispatch]
+jobs:
+  ipa:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          unzip -o CaptureStudio_Source.zip
+          cd CaptureStudio
+          brew install xcodegen
+          xcodegen
+          xcodebuild -project CaptureStudio.xcodeproj -scheme CaptureStudio -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/CaptureStudio.app Payload/
+          lipo -info Payload/CaptureStudio.app/CaptureStudio
+          zip -qry ../CaptureStudio-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CaptureStudio-unsigned-ipa
+          path: CaptureStudio-unsigned.ipa
